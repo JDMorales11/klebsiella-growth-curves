@@ -1,0 +1,10 @@
+.venv/
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+renv/library/
+renv/staging/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
