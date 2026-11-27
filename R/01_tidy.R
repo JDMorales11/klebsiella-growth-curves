@@ -22,8 +22,7 @@ tidy <- raw |>
   ) |>
   mutate(
     temperature = factor(temperature, levels = c("ambient", "37", "47")),
-    temp_c      = if_else(temperature == "ambient", ROOM_TEMP_C,
-                          as.numeric(as.character(temperature)))
+    temp_c      = unname(c(ambient = ROOM_TEMP_C, `37` = 37, `47` = 47)[as.character(temperature)])
   ) |>
   # Replicates share temperature and pH (groups 2/7 and 5/8 at 37 C)
   group_by(temperature, ph) |>
@@ -38,18 +37,24 @@ tidy <- raw |>
     ),
     ln_od = log(od600)
   ) |>
+  # ln(OD/OD0): relative to the T0 reading of the same flask
+  group_by(group) |>
+  mutate(ln_od_rel = ln_od - ln_od[time_min == 0]) |>
+  ungroup() |>
   select(group, condition, temperature, temp_c, ph, replicate,
-         time_min, od600, ln_od) |>
+         time_min, od600, ln_od, ln_od_rel) |>
   arrange(group, time_min)
 
 # Sanity checks
 stopifnot(
   nrow(tidy) == 48,
   !anyNA(tidy$od600),
+  !anyNA(tidy$temp_c),
   all(tidy$od600 > 0),
   setequal(unique(tidy$time_min), c(0L, 30L, 60L, 90L, 120L, 150L)),
   all(count(tidy, group)$n == 6),
-  max(tidy$replicate) == 2
+  max(tidy$replicate) == 2,
+  all(tidy$ln_od_rel[tidy$time_min == 0] == 0)
 )
 
 dir.create(here("data", "processed"), showWarnings = FALSE, recursive = TRUE)
